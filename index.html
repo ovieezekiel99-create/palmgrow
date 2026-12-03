@@ -6261,23 +6261,19 @@ async function loadAdminEmployees() {
           name
         );
 
-      // Permanent deletion stays unavailable until backend safety checks pass.
+      // Permanently delete a member through the protected backend.
 const deleteBtn = document.createElement("button");
 deleteBtn.type = "button";
 deleteBtn.textContent = "Permanently Delete";
-deleteBtn.disabled = true;
-deleteBtn.title = "Temporarily unavailable while deletion safety checks are completed.";
-deleteBtn.setAttribute(
-  "aria-label",
-  `Permanently delete ${name} (temporarily unavailable)`
-);
-deleteBtn.style.background = "#9ca3af";
+deleteBtn.style.background = "#b42318";
 deleteBtn.style.color = "white";
 deleteBtn.style.marginLeft = "6px";
-deleteBtn.style.cursor = "not-allowed";
+
+deleteBtn.onclick = () =>
+  permanentlyDeleteMember(member.id, name, deleteBtn);
 
 actionTd.append(actionBtn, deleteBtn);
-
+        
       tr.append(infoTd, statusTd, balanceTd, actionTd);
       tbody.appendChild(tr);
     });
