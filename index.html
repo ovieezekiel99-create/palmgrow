@@ -7792,7 +7792,121 @@ $("toggleContractDeposit")?.addEventListener("click", () => {
 // ==========================================
 // END DEPOSIT WALLET CONTRACT DETAILS
 // ==========================================
-         
+  // PALMGROW MEMBER UPGRADE ACTIVITY FEED
+(function initPalmGrowUpgradeActivityFeed() {
+
+  const list = document.getElementById(
+    "palmGrowUpgradeFeedList"
+  );
+
+  if (!list || list.dataset.initialized === "true") return;
+
+  list.dataset.initialized = "true";
+
+  const upgrades = [
+    ["5812","M-2"],["9147","M-5"],["3064","M-1"],
+    ["7491","M-8"],["2638","M-3"],["8920","M-6"],
+    ["4175","M-1"],["6503","M-4"],["1984","M-9"],
+    ["7329","M-2"],["5046","M-7"],["9613","M-3"],
+    ["3850","M-10"],["6294","M-1"],["8471","M-4"],
+    ["2158","M-2"],["4732","M-6"],["9305","M-1"],
+    ["7816","M-5"],["1469","M-3"],["5924","M-8"],
+    ["8037","M-2"],["3491","M-4"],["6785","M-1"],
+    ["9512","M-7"],["2840","M-3"],["4609","M-9"],
+    ["7153","M-2"],["1396","M-5"],["8264","M-1"],
+    ["5480","M-6"],["9071","M-3"],["3728","M-4"],
+    ["6195","M-10"],["7942","M-1"],["2508","M-2"],
+    ["4863","M-7"],["8619","M-3"],["1745","M-5"],
+    ["9283","M-1"],["5317","M-4"],["6904","M-8"],
+    ["3182","M-2"],["7659","M-6"],["2047","M-1"],
+    ["8591","M-3"],["4326","M-9"],["9870","M-2"],
+    ["1634","M-4"],["5798","M-1"],["7021","M-5"],
+    ["3945","M-7"],["6410","M-3"],["8173","M-2"],
+    ["2796","M-6"],["4958","M-1"],["9402","M-4"],
+    ["1827","M-8"],["5261","M-3"],["7584","M-10"],
+    ["3609","M-2"],["6032","M-5"],["8745","M-1"],
+    ["2319","M-4"],["4087","M-7"],["9164","M-3"],
+    ["1570","M-6"],["5638","M-2"],["7291","M-9"],
+    ["3416","M-1"]
+  ];
+
+  upgrades.forEach(([digits, level]) => {
+
+    const row = document.createElement("div");
+    row.className = "pg-feed-row";
+
+    const icon = document.createElement("div");
+    icon.className = "pg-feed-icon";
+    icon.textContent = "↗";
+
+    const copy = document.createElement("div");
+    copy.className = "pg-feed-copy";
+
+    const member = document.createElement("div");
+    member.className = "pg-feed-member";
+    member.textContent = "Member ****" + digits;
+
+    const description = document.createElement("div");
+    description.className = "pg-feed-description";
+    description.textContent = "Upgraded to " + level;
+
+    const badge = document.createElement("span");
+    badge.className = "pg-feed-level";
+    badge.textContent = level;
+
+    copy.append(member, description);
+    row.append(icon, copy, badge);
+
+    list.appendChild(row);
+
+  });
+
+  // AUTOMATIC VERTICAL SCROLLING
+  const reducedMotion = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (!reducedMotion) {
+
+    let scrolling = false;
+
+    window.setInterval(() => {
+
+      if (scrolling) return;
+
+      const row = list.querySelector(".pg-feed-row");
+
+      if (!row) return;
+
+      scrolling = true;
+
+      const step = row.getBoundingClientRect().height;
+
+      const atBottom =
+        list.scrollTop + list.clientHeight >=
+        list.scrollHeight - 3;
+
+      if (atBottom) {
+        list.scrollTo({
+          top: 0,
+          behavior: "smooth"
+        });
+      } else {
+        list.scrollBy({
+          top: step,
+          behavior: "smooth"
+        });
+      }
+
+      window.setTimeout(() => {
+        scrolling = false;
+      }, 900);
+
+    }, 3200);
+
+  }
+
+})();
+// END PALMGROW MEMBER UPGRADE ACTIVITY FEED       
 </script>
     <script>
 if ("serviceWorker" in navigator) {
