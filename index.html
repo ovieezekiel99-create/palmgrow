@@ -5642,6 +5642,7 @@ function renderSavedDashboard(profile){
   $("app").style.display="block";
     }
 
+ 
 async function loadEmployeePositionPlans(){
   const host = $("employeePositionPlans");
   if(!currentUser) return;
@@ -5655,8 +5656,7 @@ async function loadEmployeePositionPlans(){
     ] = await Promise.all([
       supabase
         .from("employee_level_plans")
-        .select("level_code,deposit_amount,daily_order_limit,unit_price,daily_income_projection,monthly_income_projection,five_hundred_day_projection")
-        .eq("is_active",true)
+        .select("level_code,deposit_amount,daily_order_limit,unit_price,daily_income_projection,monthly_income_projection,five_hundred_day_projection,is_active")
         .order("deposit_amount",{ascending:true}),
 
       supabase.rpc("palmgrow_my_current_employee_level")
@@ -5666,7 +5666,7 @@ async function loadEmployeePositionPlans(){
     if(levelError) throw levelError;
 
     if(!plans || plans.length === 0){
-      host.textContent = "No active employee levels are available.";
+      host.textContent = "No employee levels are available.";
       return;
     }
 
@@ -5677,7 +5677,6 @@ async function loadEmployeePositionPlans(){
 
     host.innerHTML = "";
 
-    // Display all available employee levels
     plans.forEach(plan => {
       const card = document.createElement("div");
       card.className = "position-plan";
@@ -5708,7 +5707,16 @@ async function loadEmployeePositionPlans(){
       const button = document.createElement("button");
       button.className = "join-button";
 
-      if(currentLevelNumber === 0){
+      // Locked positions remain visible but cannot be selected.
+      if(plan.is_active === false){
+        button.textContent = "🔒 Locked";
+        button.disabled = true;
+        button.style.opacity = "0.65";
+        button.style.cursor = "not-allowed";
+
+        card.style.opacity = "0.8";
+
+      }else if(currentLevelNumber === 0){
         button.textContent = "Join Now";
 
         button.addEventListener("click", () => {
@@ -5740,7 +5748,7 @@ async function loadEmployeePositionPlans(){
       "Unable to load position plans: " + err.message;
   }
 }
- 
+
 
 // PALMGROW DASHBOARD TESTIMONIAL CAROUSEL
 
