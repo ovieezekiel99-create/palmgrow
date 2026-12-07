@@ -6499,7 +6499,156 @@ Type DELETE to confirm.`
     }
   }
 }
+// PROTECTED PERMANENT MEMBER DELETION HELPERS
 
+function showMemberDeletionRetry(jobId, memberName) {
+  const messageEl = $("adminEmployeeMessage");
+  if (!messageEl || !jobId) return;
+
+  const retryBtn = document.createElement("button");
+  retryBtn.type = "button";
+  retryBtn.textContent = "Retry Deletion";
+  retryBtn.style.cssText = "display:block;margin-top:8px;background:#92400e;color:white;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;";
+  retryBtn.onclick = () => retryMemberDeletion(jobId, memberName, retryBtn);
+  messageEl.appendChild(retryBtn);
+}
+
+async function retryMemberDeletion(jobId, memberName, retryBtn) {
+  if (currentProfile?.role !== "admin" || currentProfile?.member_status !== "active") {
+    msg("adminEmployeeMessage", "Active administrator access is required.", "error");
+    return;
+  }
+
+  if (!jobId || retryBtn?.disabled) return;
+
+  if (retryBtn) {
+    retryBtn.disabled = true;
+    retryBtn.textContent = "Retrying...";
+  }
+
+  try {
+    const { data, error } = await supabase.functions.invoke(
+      "admin-delete-member",
+      { body: { action: "retry", job_id: jobId } }
+    );
+
+    if (error) throw error;
+
+    if (data?.status === "retry_required") {
+      msg("adminEmployeeMessage", `Deletion of ${memberName} still needs follow-up. Job ID: ${data.job_id || jobId}.`, "error");
+      showMemberDeletionRetry(data.job_id || jobId, memberName);
+      return;
+    }
+
+    if (data?.success !== true || data?.status !== "completed") {
+      throw new Error(data?.error || "The retry did not confirm deletion completion.");
+    }
+
+    msg("adminEmployeeMessage", `${memberName} was permanently deleted. The backend confirmed completion.`);
+    await loadAdminEmployees();
+
+  } catch (err) {
+    console.error("Member deletion retry failed:", err);
+    msg("adminEmployeeMessage", err.message || "Unable to resume deletion. Administrator follow-up is required.", "error");
+
+    if (retryBtn) {
+      retryBtn.disabled = false;
+      retryBtn.textContent = "Retry Deletion";
+    }
+  }
+}
+
+async function permanentlyDeleteMember(memberId, memberName, rowButton) {
+  if (currentProfile?.role !== "admin" || currentProfile?.member_status !== "active") {
+    msg("adminEmployeeMessage", "Active administrator access is required.", "error");
+    return;
+  }
+
+  if (!memberId || rowButton?.disabled) return;
+
+  if (currentUser?.id && memberId === currentUser.id) {
+    msg("adminEmployeeMessage", "You cannot permanently delete your own administrator account.", "error");
+    return;
+  }
+
+  const confirmation = prompt(
+    `PERMANENT DELETION\n\nMember: ${memberName}\n\nThis action cannot be undone. Type DELETE to confirm.`
+  );
+
+  if (confirmation !== "DELETE") {
+    msg("adminEmployeeMessage", "Deletion cancelled. No member data was changed.");
+    return;
+  }
+
+  const confirmedName = prompt(
+    `Final check: enter the member name exactly as shown:\n${memberName}`
+  );
+
+  if (confirmedName !== memberName) {
+    msg("adminEmployeeMessage", "Member name did not match. Deletion cancelled.", "error");
+    return;
+  }
+
+  if (rowButton) {
+    rowButton.disabled = true;
+    rowButton.textContent = "Deleting...";
+  }
+
+  try {
+    msg("adminEmployeeMessage", `Submitting deletion request for ${memberName}...`);
+
+    const { data, error } = await supabase.functions.invoke(
+      "admin-delete-member",
+      {
+        body: {
+          action: "delete",
+          target_user_id: memberId,
+          confirm: true
+        }
+      }
+    );
+
+    if (error) throw error;
+
+    if (data?.status === "retry_required") {
+      await loadAdminEmployees();
+
+      msg(
+        "adminEmployeeMessage",
+        `Deletion of ${memberName} needs administrator follow-up. Job ID: ${data.job_id || "not returned"}. Do not submit a second deletion request.`,
+        "error"
+      );
+
+      if (data.job_id) {
+        showMemberDeletionRetry(data.job_id, memberName);
+      }
+
+      return;
+    }
+
+    if (data?.success !== true || data?.status !== "completed") {
+      throw new Error(data?.error || "The deletion function did not confirm completion.");
+    }
+
+    msg("adminEmployeeMessage", `${memberName} was permanently deleted. The backend confirmed completion.`);
+    await loadAdminEmployees();
+
+  } catch (err) {
+    console.error("Member deletion failed:", err);
+
+    // Do not submit another deletion request if the first request may have reached the backend.
+    if (rowButton) {
+      rowButton.disabled = true;
+      rowButton.textContent = "Check Deletion Status";
+    }
+
+    msg(
+      "adminEmployeeMessage",
+      `${err.message || "The deletion request did not return a confirmed result."} Do not submit another deletion request until the backend deletion job is checked.`,
+      "error"
+    );
+  }
+    }
 async function loadAdminEmployees() {
   const tbody = $("adminEmployeesBody");
   if (!tbody) return;
